@@ -504,6 +504,55 @@ describe("LocalUserAuthorizer", () => {
     });
   });
 
+  describe("permission input frame", () => {
+    it("frames the ask with its own request id over the execution it carries", async () => {
+      const { deps, decisionFn } = makeDeps();
+      const authorizer = new LocalUserAuthorizer(deps);
+
+      await authorizer.authorize(
+        makeDetails({
+          requestId: "req-path",
+          execution: {
+            toolName: "bash",
+            executionId: "call-1",
+            parent: { status: "known", executionId: "codemode-1" },
+            input: { status: "available", payload: '{"command":"ls"}' },
+          },
+        }),
+      );
+
+      expect(decisionFn).toHaveBeenCalledWith(
+        expect.anything(),
+        "Permission Required",
+        expect.anything(),
+        {
+          permissionInput: {
+            version: 2,
+            requestId: "req-path",
+            toolName: "bash",
+            executionId: "call-1",
+            parent: { status: "known", executionId: "codemode-1" },
+            input: { status: "available", payload: '{"command":"ls"}' },
+          },
+        },
+      );
+    });
+
+    it("adds no frame for an ask without an execution", async () => {
+      const { deps, decisionFn } = makeDeps();
+      const authorizer = new LocalUserAuthorizer(deps);
+
+      await authorizer.authorize(makeDetails());
+
+      expect(decisionFn).toHaveBeenCalledWith(
+        expect.anything(),
+        "Permission Required",
+        expect.anything(),
+        undefined,
+      );
+    });
+  });
+
   describe("both-directions session grant (#813)", () => {
     /** Assert the options a bash ask with these grants reaches the dialog with. */
     async function expectOptionsFor(

@@ -1,3 +1,7 @@
+import {
+  frameSelectTitle,
+  type PermissionInputFrame,
+} from "#src/presentation/permission-input-frame";
 import type {
   ApprovalGrant,
   SessionGrantWidth,
@@ -164,6 +168,13 @@ export interface RequestPermissionOptions {
     subagentLabel: string;
     servingSessionLabel: string;
   };
+  /**
+   * The ask's permission input frame. When set, the decision select's title
+   * carries it after the display text, so a client relaying the select can
+   * name the tool execution and its whole input; the session-scope select and
+   * the deny-reason input never carry it. Absent leaves every title unchanged.
+   */
+  permissionInput?: PermissionInputFrame;
 }
 
 /**
@@ -195,8 +206,9 @@ export async function requestPermissionDecisionFromUi(
     DENY_WITH_REASON_OPTION,
   ];
 
+  const display = `${title}\n${message}`;
   const selected = await ui.select(
-    `${title}\n${message}`,
+    frameSelectTitle(display, options?.permissionInput),
     decisionOptions,
     dialogOptions,
   );

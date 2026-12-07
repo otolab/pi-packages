@@ -2,6 +2,7 @@ import type { ReviewLogger } from "#src/logging/session-logger";
 import type { PromptPayload } from "#src/presentation/prompt-payload";
 import { renderReviewLogFacts } from "#src/presentation/review-log-renderer";
 import type { SessionGrantWidth } from "#src/session/approval-grant";
+import type { ToolExecutionSnapshot } from "#src/tool-input/tool-execution-snapshot";
 import type { TerminalAuthorizer } from "./authorizer";
 import type { DecisionSource } from "./decision-source";
 import type { PermissionPromptDecision } from "./permission-dialog";
@@ -90,6 +91,13 @@ export interface PromptPermissionDetails {
    * no intent leaves this absent.
    */
   accessIntent?: ForwardedAccessFacts;
+  /**
+   * The tool execution this ask belongs to and its input before any display
+   * bound, as the raising node's `tool_call` handler fixed it. Lets a terminal
+   * that hands the ask to an outside client name the execution. Absent on a
+   * forwarded ask, on a skill-input ask, and when the call had no execution id.
+   */
+  execution?: ToolExecutionSnapshot;
 }
 
 /**

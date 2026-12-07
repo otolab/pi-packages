@@ -501,3 +501,66 @@ describe("handleToolCall — generic ask prompt content", () => {
     );
   });
 });
+
+// ── tool execution on the ask ─────────────────────────────────────────────
+
+describe("handleToolCall — tool execution on the ask", () => {
+  function makeAskingHandler() {
+    const escalate = vi.fn().mockResolvedValue({
+      approved: true,
+      state: "approved",
+      decidedBy: DECIDED_BY_HUMAN,
+    });
+    const { handler } = makeHandler({
+      session: {
+        checkPermission: makeSurfaceCheck({
+          weather_lookup: { state: "ask" },
+        }),
+      },
+      tools: ["weather_lookup"],
+      prompter: { escalate },
+    });
+    return { handler, escalate };
+  }
+
+  it("carries the execution and its whole input, past the display bound", async () => {
+    const { handler, escalate } = makeAskingHandler();
+    const notes = "n".repeat(10_000);
+
+    await handler.handleToolCall(
+      makeToolCallEvent("weather_lookup", {
+        toolCallId: "codemode-1/2",
+        parentToolCallId: "codemode-1",
+        input: { city: "Chicago", notes },
+      }),
+      makeCtx(),
+    );
+
+    expect(escalate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        execution: {
+          toolName: "weather_lookup",
+          executionId: "codemode-1/2",
+          parent: { status: "known", executionId: "codemode-1" },
+          input: {
+            status: "available",
+            payload: JSON.stringify({ city: "Chicago", notes }),
+          },
+        },
+      }),
+    );
+  });
+
+  it("carries no execution when the event has no tool call id", async () => {
+    const { handler, escalate } = makeAskingHandler();
+
+    await handler.handleToolCall(
+      makeToolCallEvent("weather_lookup", { toolCallId: undefined }),
+      makeCtx(),
+    );
+
+    expect(escalate).toHaveBeenCalledWith(
+      expect.not.objectContaining({ execution: expect.anything() }),
+    );
+  });
+});

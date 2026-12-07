@@ -210,6 +210,16 @@ See [ADR 0001](decisions/0001-project-trust-adoption.md).
 One invocation of a tool by the model.
 Pi emits a `tool_call` event before the tool runs, where this package's [gates](#gate) check it and may block it.
 
+### Tool execution snapshot
+
+One [tool call](#tool-call) as the `tool_call` handler saw it, fixed once per event: the tool name, the execution id (`toolCallId`), the issuing execution (`parentToolCallId`, else root; never read off the id's spelling), and the input as canonical JSON, or `unavailable` when the input lies outside the JSON data model.
+Every [request](#request) the call raises refers to the same snapshot.
+
+### Permission input frame
+
+The machine-readable description of one ask that a non-TUI decision `select` carries after its display text: the ask's `requestId` over its [tool execution snapshot](#tool-execution-snapshot).
+Two gates of one tool call give two frames with their own request ids and the same execution.
+
 ### Gate
 
 One stage a tool call must pass, each about one concern (a skill read, its paths, its external directories, the tool itself): a gate that applies runs one or more [checks](#check) against the [composed policy](#composed-policy), raises a [request](#request) when they leave something to decide or record, and acts on the result.

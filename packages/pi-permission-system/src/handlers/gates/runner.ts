@@ -13,6 +13,7 @@ import {
 import { renderReviewLogFacts } from "#src/presentation/review-log-renderer";
 import { SessionApproval } from "#src/session/session-approval";
 import type { SessionApprovalRecorder } from "#src/session/session-approval-recorder";
+import type { ToolExecutionSnapshot } from "#src/tool-input/tool-execution-snapshot";
 import type {
   DecisionEventFacts,
   GateDescriptor,
@@ -46,9 +47,15 @@ export class GateRunner {
    * descriptor → full check→log→emit→approve cycle.
    *
    * The request id is minted here, before the branch, so a request that never
-   * prompts is identified exactly as one that does.
+   * prompts is identified exactly as one that does. `execution` is the tool
+   * execution the gate belongs to; an ask carries it to the authorizer, so
+   * every gate of one call names the same execution under its own request id.
    */
-  async run(gate: GateResult, agentName: string | null): Promise<GateOutcome> {
+  async run(
+    gate: GateResult,
+    agentName: string | null,
+    execution?: ToolExecutionSnapshot,
+  ): Promise<GateOutcome> {
     if (!gate) {
       return { action: "allow" };
     }
@@ -66,7 +73,7 @@ export class GateRunner {
       }
       return { action: "allow" };
     }
-    return this.runDescriptor(gate, agentName, requestId);
+    return this.runDescriptor(gate, agentName, requestId, execution);
   }
 
   // ── Private helpers ──────────────────────────────────────────────────────
@@ -83,6 +90,7 @@ export class GateRunner {
     descriptor: GateDescriptor,
     agentName: string | null,
     requestId: string,
+    execution: ToolExecutionSnapshot | undefined,
   ): Promise<GateOutcome> {
     // 1. Resolve permission state — what the descriptor already carries, or
     // via the resolver when it carries nothing.
@@ -172,6 +180,7 @@ export class GateRunner {
           requestId,
           payload,
           ...descriptor.promptDetails,
+          ...(execution ? { execution } : {}),
           ...(descriptor.sessionApproval
             ? { sessionApproval: descriptor.sessionApproval.toForwardedData() }
             : {}),

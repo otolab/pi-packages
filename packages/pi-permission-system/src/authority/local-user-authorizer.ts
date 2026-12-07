@@ -5,6 +5,7 @@ import {
   buildPathAccessSessionLabel,
   describeGrantTarget,
 } from "#src/presentation/pattern-suggest";
+import { permissionInputFrameOf } from "#src/presentation/permission-input-frame";
 import {
   describePromptNotice,
   type NotificationSession,
@@ -122,18 +123,20 @@ function releasedDecision(reason: string): PermissionPromptDecision {
 }
 
 /**
- * The dialog options this ask offers, composed from three independent groups.
+ * The dialog options this ask offers, composed from four independent groups.
  *
  * The label names what the session grant covers: the proven direction and
  * target for a directional path ask, else a gate-supplied label, else the
  * target alone for a path ask that proves no direction. An ask whose grants
  * all prove the same direction additionally offers the both-directions width
  * (#813). A forwarded ask additionally offers the scope choice (subagent vs
- * whole session).
+ * whole session). An ask that carries its tool execution additionally frames
+ * the decision select with its permission input frame, under this ask's own
+ * request id.
  *
- * They compose rather than exclude: a forwarded path ask offers all three, and
- * an ask that qualifies for none passes `undefined` so the dialog keeps its
- * defaults.
+ * They compose rather than exclude: a forwarded path ask offers the first
+ * three (it never carries an execution), and an ask that qualifies for none
+ * passes `undefined` so the dialog keeps its defaults.
  */
 function buildRequestOptions(
   details: PromptPermissionDetails,
@@ -157,6 +160,14 @@ function buildRequestOptions(
           sessionScope: buildForwardedScopeLabels(
             details.forwarding.requesterAgentName,
             grants,
+          ),
+        }
+      : {}),
+    ...(details.execution
+      ? {
+          permissionInput: permissionInputFrameOf(
+            details.requestId,
+            details.execution,
           ),
         }
       : {}),

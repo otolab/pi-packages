@@ -6,6 +6,10 @@ import {
   type PermissionDecisionUi,
   requestPermissionDecisionFromUi,
 } from "#src/authority/permission-dialog";
+import {
+  frameSelectTitle,
+  type PermissionInputFrame,
+} from "#src/presentation/permission-input-frame";
 
 describe("isPermissionDecisionState", () => {
   it("accepts approved", () => {
@@ -339,6 +343,101 @@ describe("requestPermissionDecisionFromUi", () => {
       );
       expect(selectFn).toHaveBeenCalledTimes(1);
       expect(result).toEqual({ approved: true, state: "approved" });
+    });
+  });
+
+  describe("permission input frame", () => {
+    const permissionInput: PermissionInputFrame = {
+      version: 2,
+      requestId: "req-1",
+      toolName: "bash",
+      executionId: "call-1",
+      parent: { status: "root" },
+      input: { status: "available", payload: '{"command":"ls"}' },
+    };
+
+    it("carries the frame on the decision select's title", async () => {
+      const select = vi.fn().mockResolvedValue("Yes");
+      const ui: PermissionDecisionUi = { select, input: vi.fn() };
+
+      await requestPermissionDecisionFromUi(ui, "Title", "Message", {
+        permissionInput,
+      });
+
+      expect(select).toHaveBeenCalledWith(
+        frameSelectTitle("Title\nMessage", permissionInput),
+        ["Yes", "Yes, for this session", "No", "No, provide reason"],
+        { signal: undefined },
+      );
+    });
+
+    it("leaves the decision select's title plain without a frame", async () => {
+      const select = vi.fn().mockResolvedValue("Yes");
+      const ui: PermissionDecisionUi = { select, input: vi.fn() };
+
+      await requestPermissionDecisionFromUi(ui, "Title", "Message");
+
+      expect(select).toHaveBeenCalledWith(
+        "Title\nMessage",
+        ["Yes", "Yes, for this session", "No", "No, provide reason"],
+        { signal: undefined },
+      );
+    });
+
+    it("leaves the session-scope select's title plain", async () => {
+      const select = vi
+        .fn()
+        .mockResolvedValueOnce("Yes, for this session")
+        .mockResolvedValueOnce("This subagent only");
+      const ui: PermissionDecisionUi = { select, input: vi.fn() };
+
+      await requestPermissionDecisionFromUi(ui, "Title", "Message", {
+        permissionInput,
+        sessionScope: {
+          subagentLabel: "This subagent only",
+          servingSessionLabel: "The whole session",
+        },
+      });
+
+      expect(select).toHaveBeenLastCalledWith(
+        "Title\nApply this session grant to:",
+        ["This subagent only", "The whole session"],
+        { signal: undefined },
+      );
+    });
+
+    it("leaves the deny-reason input's title plain", async () => {
+      const input = vi.fn().mockResolvedValue("not now");
+      const ui: PermissionDecisionUi = {
+        select: vi.fn().mockResolvedValue("No, provide reason"),
+        input,
+      };
+
+      await requestPermissionDecisionFromUi(ui, "Title", "Message", {
+        permissionInput,
+      });
+
+      expect(input).toHaveBeenCalledWith(
+        "Title\nShare why this request was denied (optional).",
+        "Reason shown back to the agent",
+        { signal: undefined },
+      );
+    });
+
+    it("decides the same way with a frame as without one", async () => {
+      const ui: PermissionDecisionUi = {
+        select: vi.fn().mockResolvedValue("Yes, for this session"),
+        input: vi.fn(),
+      };
+
+      const result = await requestPermissionDecisionFromUi(
+        ui,
+        "Title",
+        "Message",
+        { permissionInput },
+      );
+
+      expect(result).toEqual({ approved: true, state: "approved_for_session" });
     });
   });
 

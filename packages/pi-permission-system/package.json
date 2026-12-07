@@ -1,7 +1,7 @@
 {
   "name": "@otolab/pi-permission-system",
   "version": "46.1.1-otolab.0",
-  "description": "Permission enforcement extension for the Pi coding agent.",
+  "description": "Hacked fork of @gotgenes/pi-permission-system for otolab/agents-ensemble. Permission enforcement extension for the Pi coding agent.",
   "type": "module",
   "exports": {
     ".": {

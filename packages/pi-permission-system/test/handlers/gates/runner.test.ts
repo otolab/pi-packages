@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import type { AskEscalator } from "#src/authority/authorizer-selection";
 import type { PermissionPromptDecision } from "#src/authority/permission-dialog";
 import type { GateBypass } from "#src/handlers/gates/descriptor";
 import { EXTENSION_TAG } from "#src/presentation/agent-renderer";
@@ -578,6 +579,61 @@ describe("GateRunner — descriptor path", () => {
     expect(deps.escalate).toHaveBeenCalledWith(
       expect.not.objectContaining({ sessionApproval: expect.anything() }),
     );
+  });
+
+  describe("tool execution", () => {
+    const execution = {
+      toolName: "bash",
+      executionId: "tc-1",
+      parent: { status: "root" },
+      input: { status: "available", payload: '{"command":"cat .env"}' },
+    } as const;
+
+    // objectContaining: the escalate details also carry the descriptor's
+    // payload and prompt details, which other tests pin.
+    it("carries the execution on escalate", async () => {
+      const { runner, deps } = makeGateRunner({
+        resolveResult: makeCheckResult({ state: "ask", matchedPattern: "*" }),
+      });
+      await runner.run(makeDescriptor(), null, execution);
+      expect(deps.escalate).toHaveBeenCalledWith(
+        expect.objectContaining({ execution }),
+      );
+    });
+
+    it("omits the execution from escalate details when the call has none", async () => {
+      const { runner, deps } = makeGateRunner({
+        resolveResult: makeCheckResult({ state: "ask", matchedPattern: "*" }),
+      });
+      await runner.run(makeDescriptor(), null);
+      expect(deps.escalate).toHaveBeenCalledWith(
+        expect.not.objectContaining({ execution: expect.anything() }),
+      );
+    });
+
+    it("gives two gates of one execution distinct request ids over the same execution", async () => {
+      const escalate = vi.fn<AskEscalator["escalate"]>().mockResolvedValue({
+        approved: true,
+        state: "approved",
+        decidedBy: DECIDED_BY_HUMAN,
+      });
+      const { runner } = makeGateRunner({
+        resolveResult: makeCheckResult({ state: "ask", matchedPattern: "*" }),
+        escalate,
+      });
+      await runner.run(makeDescriptor(), null, execution);
+      await runner.run(makeDescriptor(), null, execution);
+
+      const asked = escalate.mock.calls.map(([details]) => ({
+        requestId: details.requestId,
+        execution: details.execution,
+      }));
+      expect(asked).toStrictEqual([
+        { requestId: expect.stringMatching(/^perm-/), execution },
+        { requestId: expect.stringMatching(/^perm-/), execution },
+      ]);
+      expect(asked[0]?.requestId).not.toBe(asked[1]?.requestId);
+    });
   });
 
   it("does not call recordSessionApproval when user approves once (no sessionApproval)", async () => {

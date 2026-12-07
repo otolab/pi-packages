@@ -19,6 +19,7 @@ import {
   formatUnknownToolReason,
 } from "#src/presentation/permission-prompts";
 import type { PermissionSession } from "#src/session/permission-session";
+import { snapshotToolExecution } from "#src/tool-input/tool-execution-snapshot";
 import { toRecord } from "#src/value-guards";
 
 /** Minimal subset of InputEvent used by handleInput. */
@@ -61,12 +62,14 @@ export class PermissionGateHandler {
 
     const input = getEventInput(event);
     const toolCallId = getEventToolCallId(event);
+    const execution = snapshotToolExecution(event, toolName, toolCallId);
 
     const tcc: ToolCallContext = {
       toolName,
       agentName,
       input,
       toolCallId,
+      ...(execution ? { execution } : {}),
       cwd: ctx.cwd,
     };
 

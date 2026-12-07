@@ -161,7 +161,7 @@ export class ToolCallGatePipeline {
     }
 
     for (const gate of orderDenyFirst(gates)) {
-      const outcome = await runner.run(gate, tcc.agentName);
+      const outcome = await runner.run(gate, tcc.agentName, tcc.execution);
       if (outcome.action === "block") {
         return outcome;
       }

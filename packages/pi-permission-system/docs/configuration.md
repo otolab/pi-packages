@@ -332,6 +332,11 @@ Raise `promptMaxRows` to see more evidence inline; raise `promptFieldMaxWidth` t
 
 Non-TUI contexts render the same facts under the same budget, without the colour or the expansion.
 
+In a non-TUI context, the decision `select` of a tool-call ask also carries a permission input frame after those facts: a marker line, the base64 of a JSON object naming the request id, the tool, the tool execution and the execution that issued it, and the tool input as received, then a footer stating its byte length.
+A frontend that relays the select (pi-acp) moves the frame into structured metadata and shows only the facts above it; a frontend that does not shows it as trailing text.
+The frame's input is the whole input with no budget applied, so whatever renders or records the select's title sees every field the tool was called with.
+A forwarded ask and a `/skill:` input ask carry no frame.
+
 Non-TUI contexts (RPC / frontend-driven sessions) keep the single-select prompt and are unaffected by `doublePressToConfirm`.
 
 ### `piInfrastructureReadPaths` patterns

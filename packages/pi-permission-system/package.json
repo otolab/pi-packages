@@ -1,6 +1,6 @@
 {
-  "name": "@gotgenes/pi-permission-system",
-  "version": "46.1.1",
+  "name": "@otolab/pi-permission-system",
+  "version": "46.1.1-otolab.0",
   "description": "Permission enforcement extension for the Pi coding agent.",
   "type": "module",
   "exports": {
@@ -61,12 +61,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/gotgenes/pi-packages.git",
+    "url": "git+https://github.com/otolab/pi-packages.git",
     "directory": "packages/pi-permission-system"
   },
-  "homepage": "https://github.com/gotgenes/pi-packages/tree/main/packages/pi-permission-system#readme",
+  "homepage": "https://github.com/otolab/pi-packages/tree/main/packages/pi-permission-system#readme",
   "bugs": {
-    "url": "https://github.com/gotgenes/pi-packages/issues"
+    "url": "https://github.com/otolab/pi-packages/issues"
   },
   "engines": {
     "node": ">=22"
